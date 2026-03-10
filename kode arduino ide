@@ -1,0 +1,95 @@
+#include <RTClib.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+RTC_DS3231 rtc;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo myServo;
+
+int servoPin = 4;
+int feedCount = 0;
+int lastFeedDay = -1;
+bool sudahPagi = false;
+bool sudahSore = false;
+
+void kasihPakan();
+
+void setup() {
+  Wire.begin();
+  rtc.begin();
+  lcd.init();
+  lcd.backlight();
+  myServo.attach(servoPin);
+
+  // ===== SPLASH SCREEN =====
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("Rey Stecu");
+  lcd.setCursor(0,1);
+  lcd.print("Smart Feeder");
+  delay(2000);
+  lcd.clear();
+}
+
+void loop() {
+  DateTime now = rtc.now();
+
+  if (now.day() != lastFeedDay) {
+    feedCount = 0;
+    sudahPagi = false;
+    sudahSore = false;
+    lastFeedDay = now.day();
+  }
+  //jadwal pagi jam 7
+  if (now.hour() == 7 && now.minute() == 0 && now.second() == 0 && !sudahPagi) {
+    kasihPakan();
+    sudahPagi = true;
+  }
+  //jadwal sore jam 5 
+  if (now.hour() == 17 && now.minute() == 0 && now.second() == 0 && !sudahSore) {
+    kasihPakan();
+    sudahSore = true;
+  }
+
+  lcd.setCursor(0, 0);
+  lcd.print("Jam: ");
+
+  if (now.hour() < 10) lcd.print("0");
+  lcd.print(now.hour());
+  lcd.print(":");
+
+  if (now.minute() < 10) lcd.print("0");
+  lcd.print(now.minute());
+  lcd.print(":");
+
+  if (now.second() < 10) lcd.print("0");
+  lcd.print(now.second());
+
+  lcd.setCursor(0, 1);
+  lcd.print("Pakan: ");
+  lcd.print(feedCount);
+  lcd.print("x   ");
+
+  delay(1000);
+}
+
+void kasihPakan() {
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("Memberi Pakan");
+  lcd.setCursor(0,1);
+  lcd.print("Mohon Tunggu...");
+  
+  myServo.write(90);
+  delay(800);
+  myServo.write(0);
+  delay(500);
+
+  myServo.write(90);
+  delay(800);
+  myServo.write(0);
+  delay(500);
+
+  feedCount++;
+  lcd.clear();
+}
